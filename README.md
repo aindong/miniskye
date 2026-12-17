@@ -53,7 +53,7 @@ To stop a task, touch the screen anywhere or press Stop.
 
 ### Gemma on the phone (experimental)
 
-This keeps everything on the phone, but it is much less capable than Claude. It needs a phone with 8 GB of memory or more.
+This keeps everything on the phone, but it is much less capable than Claude. It has only run in an emulator so far, so a recent phone with plenty of memory is the best guess.
 
 1. Install the companion app: `cd android && ./gradlew :gemma:installDebug`
 2. Download [gemma-4-E4B-it.litertlm](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm) (3.5 GB). The smaller E2B is too weak for this.
