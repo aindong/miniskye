@@ -1,10 +1,22 @@
-# MiniSkye
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg">
+    <img src="docs/brand/wordmark.svg" width="420" alt="MiniSkye">
+  </picture>
+</h1>
 
-Tell your phone what to do, by typing or talking, and it does it. MiniSkye looks at the screen, taps, types and swipes through your apps until the task is done. It runs on Android and iOS, with the model you choose.
+**Tell your phone what to do. It does it.**
 
-<img src="docs/demo.gif" width="260" alt="MiniSkye opens Settings on an iPhone simulator, finds Appearance and switches to dark mode">
+Type a task or say it out loud. MiniSkye looks at the screen, taps, types and swipes through your apps until the task is done. It runs on Android and iOS, with the AI model you choose.
 
-*"Turn on dark mode" on an iPhone simulator with Claude Opus 5.5, at real speed.*
+<img src="docs/demo.gif" width="600" alt="An Android phone and an iPhone side by side. Both add Ada Lovelace to the contacts and then switch to dark mode. Android finishes in 20.6 seconds, the iPhone in 23.1 seconds.">
+
+*The same task on both phones, at real speed, with Claude Opus 5.5. Filmed on an emulator and a simulator. The [full video with sound](docs/demo.mp4) also shows someone changing their mind by voice, halfway through a task.*
+
+- **Works across apps.** One task can go from Contacts to Settings without your help.
+- **Talk to it.** Say the task, and on Android correct it while it works.
+- **Asks first.** Sending, paying and deleting need your yes, and that check is in the code, not only in the prompt.
+- **Your model.** Use a Claude or Codex login, an API key, an open model, or Gemma on the phone itself.
 
 > [!WARNING]
 > This is a research project. It controls a real phone and sends pictures of your screen to the model you choose. Read [Safety](#safety) first, and keep it away from banking and other sensitive apps.
