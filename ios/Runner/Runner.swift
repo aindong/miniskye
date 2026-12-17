@@ -88,6 +88,7 @@ private extension [Element] {
         case "answer":
             answer?.resume(returning: request.text ?? "No")
             answer = nil
+            link.update { $0.question = nil }
         default: break
         }
     }
@@ -194,20 +195,24 @@ private extension [Element] {
             return node.children.map(label).filter { !$0.isEmpty }.joined(separator: ", ")
         }
         func visit(_ node: XCUIElementSnapshot) {
-            let frame = node.frame.intersection(screen)
+            // A settings row is a switch with the real switch inside. Only the inner one reacts, only the row has a name.
+            let inner = [.switch, .toggle].contains(node.elementType) ? node.children.first { $0.elementType == node.elementType } : nil
+            let frame = (inner ?? node).frame.intersection(screen)
             let tappable = controls.contains(node.elementType)
             if !frame.isEmpty, tappable || node.elementType == .staticText {
                 let text = String(label(node).replacingOccurrences(of: "\n", with: " ").prefix(80))
                 let kind = switch node.elementType {
                 case .textField, .secureTextField, .searchField, .textView: node.hasFocus ? " [text field, focused]" : " [text field]"
                 case .switch, .toggle: node.value as? String == "1" ? " [on]" : " [off]"
-                default: ""
+                default: node.identifier == "BackButton" ? " [back button]" : ""
                 }
                 if !(text.isEmpty && kind.isEmpty) && node.elementType != .key {
+                    // A row and the button that fills it say the same thing twice.
+                    if tappable { found.removeAll { $0.tappable && $0.label == text && $0.kind.isEmpty && $0.frame.intersects(frame) } }
                     found.append(Element(label: text, kind: kind, frame: frame, tappable: tappable))
                 }
             }
-            node.children.forEach(visit)
+            if inner == nil { node.children.forEach(visit) }
         }
         visit(root)
         return found
