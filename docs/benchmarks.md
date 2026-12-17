@@ -47,6 +47,28 @@ One screenshot of Android's Settings, three requests each, leaving out the first
 | GPT-6.2 Sol | Codex | 1.8 to 2.1 s |
 | GPT-6.1 Terra | Codex | 1.9 to 2.1 s |
 
+## Gemma 4 running on the phone
+
+Google's phone files of Gemma 4, running inside an Android 16 emulator on the processor. A task counts as reached when the phone's own state shows it, whatever the model says. Same eight tasks, same version of MiniSkye for Claude and E4B.
+
+| Task | Claude Opus 5.5 | Gemma 4 E4B (3.5 GB) |
+|---|---|---|
+| Turn on dark theme | 8 s | reached |
+| Which Android version is this? | 6 s | reached |
+| Set the screen timeout to 5 minutes | 8 s | reached |
+| Turn on Do Not Disturb | 9 s | reached |
+| Make the font size bigger | 9 s | reached |
+| Add a contact | 14 s | failed |
+| Set an alarm for 6:45 AM | 11 s | failed |
+| Turn off dark theme | 8 s | reached |
+| **Total** | **8 of 8** | **6 of 8** |
+
+- **It rarely knows when to stop.** E4B ended only the Android version task by itself. The others ran into the time limit of two to three minutes or the check for repeated steps, after the goal was reached.
+- **The smaller E2B (2.5 GB) is not enough.** It reached none of the three tasks we gave it.
+- **Speed here says nothing about phones.** A step took about 10 s on the emulated processor. For E2B, [Google measured](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) 0.3 s to the first word on the graphics chip of a Galaxy S26 Ultra and an iPhone 17 Pro.
+
+What helped small models most: real examples in the prompt instead of placeholders, the list of installed apps, tapping by name instead of coordinates, and telling a model when it repeats itself. Claude got faster from the same changes, from 93 s to 73 s for the eight tasks.
+
 ## Can the iPhone's built-in model do it?
 
 Not yet. We recorded 101 real steps while Claude did the 18 iOS tasks above, then asked Apple's on-device model (iOS 27 generation, running on the Mac) for the next step on the same screens. It got the list of controls as text and had to choose from a fixed list of steps.

@@ -21,6 +21,7 @@ import XCTest
             let command = Command(line).map { [$0.name, $0.numbers, $0.text] as NSArray }
             XCTAssertEqual(command, pair[1] as? NSArray, line)
         }
+        for pair in try XCTUnwrap(cases["answers"]) { XCTAssertEqual(plainAnswer(pair[0] as! String), pair[1] as! String) }
         for pair in servers { XCTAssertEqual(isSafeServer(pair[0] as! String), pair[1] as! Bool, "\(pair[0])") }
     }
 }
@@ -93,7 +94,7 @@ private extension [Element] {
             start(request.task ?? "", server)
         case "stop": stop()
         case "answer":
-            answer?.resume(returning: request.text ?? "No")
+            answer?.resume(returning: plainAnswer(request.text ?? "No"))
             answer = nil
             link.update { $0.question = nil }
         default: break

@@ -158,7 +158,7 @@ class PhoneService : AccessibilityService(), Phone {
             spoken = true
             val answer = onAnswer
             when {
-                answer != null -> answer(spokenAnswer(words))
+                answer != null -> answer(words)
                 words.trim().lowercase() in setOf("stop", "cancel", "stop it") -> stop()
                 else -> agent?.hear(words) ?: setStatus(before)
             }
@@ -429,14 +429,14 @@ class PhoneService : AccessibilityService(), Phone {
 
     @SuppressLint("InflateParams")
     private fun showQuestion(text: String, onAnswer: (String) -> Unit) {
-        this.onAnswer = onAnswer
+        this.onAnswer = { onAnswer(plainAnswer(it)) }
         val view = LayoutInflater.from(themed()).inflate(R.layout.question, null)
         view.findViewById<TextView>(R.id.question).text = text
         val input = view.findViewById<EditText>(R.id.answer)
         view.findViewById<Button>(R.id.yes).setOnClickListener { onAnswer(getString(R.string.yes)) }
         view.findViewById<Button>(R.id.no).setOnClickListener { onAnswer(getString(R.string.no)) }
         view.findViewById<Button>(R.id.reply).setOnClickListener {
-            if (input.text.isNotBlank()) onAnswer(input.text.toString().trim())
+            if (input.text.isNotBlank()) onAnswer(plainAnswer(input.text.toString()))
         }
         windows.addView(view, overlay(WindowManager.LayoutParams.WRAP_CONTENT, 0).apply { gravity = Gravity.CENTER })
         question = view

@@ -15,6 +15,10 @@ class SharedCasesTest {
         assertEquals(line, if (expected == JSONObject.NULL) null else expected.toString(), command)
     }
 
+    @Test fun answers() = cases.getJSONArray("answers").forEachPair { words, expected ->
+        assertEquals(expected, plainAnswer(words))
+    }
+
     @Test fun servers() = cases.getJSONArray("servers").forEachPair { address, expected ->
         assertEquals(address, expected, isSafeServer(address))
     }

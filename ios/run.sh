@@ -7,4 +7,4 @@ cd "$(dirname "$0")"
 id=${1:-$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)}
 [ -n "$id" ] || { echo "Boot a simulator or pass a device id."; exit 1; }
 exec xcodebuild test -project MiniSkye.xcodeproj -scheme MiniSkye -destination "id=$id" -derivedDataPath build \
-  -only-testing:"Runner/Runner/${TEST:-testServe}" -allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}
+  -collect-test-diagnostics never -only-testing:"Runner/Runner/${TEST:-testServe}" -allowProvisioningUpdates ${TEAM:+DEVELOPMENT_TEAM=$TEAM}

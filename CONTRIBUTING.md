@@ -14,6 +14,6 @@ If you change how the app sees or touches the screen, also run a real task and s
 
 ## Things to keep
 
-- No runtime dependencies in either app or in the bridge.
+- No runtime dependencies in the two MiniSkye apps or in the bridge. The optional Gemma companion is the exception.
 - Checks that protect the user live in code, not only in the prompt.
 - The bridge must never give the model tools.

@@ -36,6 +36,15 @@ struct Command {
     }
 }
 
+/// "Yes, but change the name" is an answer and not an approval, so only a bare yes counts.
+func plainAnswer(_ words: String) -> String {
+    let text = words.trimmingCharacters(in: .whitespacesAndNewlines)
+    let bare = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".!,"))
+    if bare.matches("(yes|yeah|yep|sure|ok|okay|do it|send it|go ahead)( please)?") { return "Yes" }
+    if bare.matches("(no|nope|don['’]t|do not|cancel)( thanks| thank you)?") { return "No" }
+    return text
+}
+
 extension String {
     /// True if the whole string matches.
     func matches(_ pattern: String) -> Bool {

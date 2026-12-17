@@ -27,6 +27,10 @@ private struct MainView: View {
     @State private var state: RunnerState?
     @Environment(\.scenePhase) private var phase
     @FocusState private var typing: Bool
+    @State private var voice = Voice()
+    /// The task was spoken, so speak back.
+    @State private var spoken = false
+    @State private var hearing: String?
 
     var body: some View {
         NavigationStack {
@@ -37,13 +41,22 @@ private struct MainView: View {
                         Button("Stop", role: .destructive) { send(["action": "stop"]) }
                     } else {
                         Button("Start") {
-                            typing = false
-                            send(["action": "start", "task": task, "server": server, "key": key, "model": model])
+                            spoken = false
+                            start()
                         }
                         .disabled(state == nil || task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isEmpty)
+                        Button("Talk", systemImage: "mic") {
+                            typing = false
+                            listen { words in
+                                task = words
+                                spoken = true
+                                start()
+                            }
+                        }
+                        .disabled(state == nil || model.isEmpty)
                     }
                 } footer: {
-                    Text(state?.status ?? "Not connected. On your Mac, run ios/run.sh and keep it running.")
+                    Text(hearing ?? state?.status ?? "Not connected. On your Mac, run ios/run.sh and keep it running.")
                 }
                 Section {
                     Picker("Connect with", selection: $preset) {
@@ -75,6 +88,13 @@ private struct MainView: View {
             Button("No", role: .cancel) { answer("No") }
             Button("Reply") { answer(reply.isEmpty ? "No" : reply) }
         }
+        .onChange(of: state?.running) { before, now in
+            if spoken, before == true, now == false, let result = state?.status, result != "Stopped." { voice.speak(result) }
+        }
+        .onChange(of: state?.question) { _, question in
+            guard spoken, let question else { return }
+            voice.speak(question) { listen { answer($0) } }
+        }
         .task(id: phase) {
             while phase == .active, !Task.isCancelled {
                 state = await RunnerState.send(["action": "state"])
@@ -83,7 +103,21 @@ private struct MainView: View {
         }
     }
 
+    private func start() {
+        typing = false
+        send(["action": "start", "task": task, "server": server, "key": key, "model": model])
+    }
+
+    private func listen(then: @escaping (String) -> Void) {
+        voice.listen(onReady: { hearing = "Listening…" }, onFail: { hearing = $0 }) { words, final in
+            hearing = final ? nil : words
+            if final { then(words) }
+        }
+    }
+
     private func answer(_ text: String) {
+        voice.quiet()
+        hearing = nil
         state?.question = nil
         reply = ""
         send(["action": "answer", "text": text])

@@ -23,6 +23,7 @@ private val presets = listOf(
     Preset("Claude API key", "https://api.anthropic.com/v1", "claude-opus-5-5"),
     Preset("OpenAI API key", "https://api.openai.com/v1", "gpt-6.1-terra"),
     Preset("Open model (Ollama, vLLM, LM Studio)", "http://192.168.1.2:11434/v1", "qwen3-vl"),
+    Preset("Gemma on this phone", "http://localhost:8088/v1", "gemma"),
 )
 
 class MainActivity : Activity() {

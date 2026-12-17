@@ -96,11 +96,6 @@ class AgentTest {
         assertTrue("user: no, the other one" in requests[1])
     }
 
-    @Test fun onlyABareYesApproves() {
-        assertEquals(listOf("Yes", "Yes", "No"), listOf("yes", "Yes please.", "no").map(::spokenAnswer))
-        assertEquals("yes but change the name", spokenAnswer("yes but change the name"))
-    }
-
     @Test fun retriesABusyServer() = assertEquals("ok", run(503, listOf("done ok")))
 
     @Test fun reportsAWrongKeyAtOnce() {

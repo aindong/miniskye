@@ -24,6 +24,16 @@
     ["Open the Display page next.", null],
     ["Dark theme is under Display & touch.", null]
   ],
+  "answers": [
+    ["Yes", "Yes"],
+    ["yes please.", "Yes"],
+    [" Send it! ", "Yes"],
+    ["no thanks", "No"],
+    ["Don’t", "No"],
+    ["yes but change the name", "yes but change the name"],
+    ["not yes", "not yes"],
+    ["the second one", "the second one"]
+  ],
   "servers": [
     ["https://api.anthropic.com/v1", true],
     ["http://192.168.1.20:8765/v1", true],

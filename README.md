@@ -1,6 +1,6 @@
 # MiniSkye
 
-Tell your phone what to do, and it does it. MiniSkye looks at the screen, taps, types and swipes through your apps until the task is done. It runs on Android and iOS, with the model you choose.
+Tell your phone what to do, by typing or talking, and it does it. MiniSkye looks at the screen, taps, types and swipes through your apps until the task is done. It runs on Android and iOS, with the model you choose.
 
 <img src="docs/demo.gif" width="260" alt="MiniSkye opens Settings on an iPhone simulator, finds Appearance and switches to dark mode">
 
@@ -20,8 +20,9 @@ Tell your phone what to do, and it does it. MiniSkye looks at the screen, taps, 
 | Claude API | `https://api.anthropic.com/v1` | API key |
 | OpenAI API | `https://api.openai.com/v1` | API key |
 | Open models on Ollama, vLLM, LM Studio or OpenRouter | its `/v1` address | if it needs one |
+| Gemma 4 on the phone itself (Android, experimental) | `http://localhost:8088/v1` | none |
 
-Tested so far: Claude Code and Codex logins. The other three use the same request formats but have not been tried yet, so reports are welcome.
+Tested so far: Claude Code and Codex logins, and Gemma on the phone. The others use the same request formats but have not been tried yet, so reports are welcome.
 
 ## Set up
 
@@ -50,6 +51,15 @@ Open MiniSkye, turn it on in Accessibility, fill in the model and start a task. 
 
 To stop a task, touch the screen anywhere or press Stop.
 
+### Gemma on the phone (experimental)
+
+This keeps everything on the phone, but it is much less capable than Claude. It needs a phone with 8 GB of memory or more.
+
+1. Install the companion app: `cd android && ./gradlew :gemma:installDebug`
+2. Download [gemma-4-E4B-it.litertlm](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm) (3.5 GB). The smaller E2B is too weak for this.
+3. Copy it over: `adb push gemma-4-E4B-it.litertlm /sdcard/Android/data/dev.miniskye.gemma/files/`
+4. Open **Gemma for MiniSkye** and wait until it says it is ready. Then choose **Gemma on this phone** in MiniSkye.
+
 ### iPhone
 
 Needs Xcode 27.
@@ -61,11 +71,21 @@ iOS lets no app see or touch another app. A UI test runner can, so the agent run
 
 Neither version can go into an app store: Google Play prohibits autonomous use of the Accessibility API, and the iOS runner relies on private test APIs.
 
+## Talking to it
+
+Press **Talk** and say the task. It starts when you stop speaking, and reads its questions and the result out loud.
+
+On Android you can also press Talk while it works, to correct it ("no, the other one") or change the task. On iPhone that is not possible, because iOS pauses MiniSkye while another app is open.
+
+A spoken "yes" only approves a risky step when that is all you say. "Yes, but change the name" does not.
+
+Speech is turned into text by the phone's own service, which may use the internet. Talking has been tested on Android. On iPhone it is built but still needs a test on a real phone.
+
 ## How it works
 
 1. Wait until the screen stops changing, then take a picture and list the controls on it.
 2. Send the model the task, a log of what happened, and only the newest picture.
-3. The model answers in a small command language, such as `tap 280,640`, `type hello` or `open Settings`. Each line runs the moment it arrives, while the model is still writing.
+3. The model answers in a small command language, such as `open Settings`, `tap Display & touch` or `type hello`. Each line runs the moment it arrives, while the model is still writing.
 4. Repeat. `done` only counts once the model has seen the result of its last command.
 
 Short commands, several steps per reply and no waiting for the end of a reply are what make it quick. Most replies start in about 0.7 seconds with Claude. See the [measurements](docs/benchmarks.md).
@@ -75,6 +95,7 @@ Short commands, several steps per reply and no waiting for the end of a reply ar
 | [shared/prompt.txt](shared/prompt.txt) | The whole prompt and command language, used by both apps |
 | [android/](android/app/src/main/java/dev/miniskye) | Kotlin app without runtime dependencies. `PhoneService.kt` sees and touches, `Agent.kt` is the loop |
 | [ios/](ios) | SwiftUI app and the runner. `Runner.swift` sees and touches, `Agent.swift` is the loop |
+| [android/gemma/](android/gemma/src/main/java/dev/miniskye/gemma) | Optional companion that runs a Gemma file on the phone |
 | [bridge/bridge.mjs](bridge/bridge.mjs) | Turns a Claude Code or Codex login into a local model server |
 
 ## Safety

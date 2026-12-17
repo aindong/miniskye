@@ -87,6 +87,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				INFOPLIST_KEY_CFBundleDisplayName = MiniSkye;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MiniSkye listens when you press Talk, so you can say what your phone should do.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MiniSkye turns what you say into a task.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.miniskye.app;

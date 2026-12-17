@@ -10,10 +10,10 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 
 private val yes = Regex("(yes|yeah|yep|sure|ok|okay|do it|send it|go ahead)( please)?", RegexOption.IGNORE_CASE)
-private val no = Regex("(no|nope|don't|do not|cancel)( thanks| thank you)?", RegexOption.IGNORE_CASE)
+private val no = Regex("(no|nope|don['’]t|do not|cancel)( thanks| thank you)?", RegexOption.IGNORE_CASE)
 
 /** "Yes, but change the name" is an answer and not an approval, so only a bare yes counts. */
-fun spokenAnswer(words: String): String {
+fun plainAnswer(words: String): String {
     val bare = words.trim().trimEnd('.', '!', ',')
     return if (yes.matches(bare)) "Yes" else if (no.matches(bare)) "No" else words.trim()
 }
