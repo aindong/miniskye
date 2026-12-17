@@ -46,3 +46,19 @@ One screenshot of Android's Settings, three requests each, leaving out the first
 | GPT-6 Luna | Codex | 1.5 to 1.8 s |
 | GPT-6.2 Sol | Codex | 1.8 to 2.1 s |
 | GPT-6.1 Terra | Codex | 1.9 to 2.1 s |
+
+## Can the iPhone's built-in model do it?
+
+Not yet. We recorded 101 real steps while Claude did the 18 iOS tasks above, then asked Apple's on-device model (iOS 27 generation, running on the Mac) for the next step on the same screens. It got the list of controls as text and had to choose from a fixed list of steps.
+
+| Kind of step | Same choice as Claude |
+|---|---|
+| Open the right app | 17 of 18 |
+| Tap the right control | 34 of 57 |
+| Scroll, type or go back | 0 of 8 |
+| Notice that the task is finished | 0 of 18 |
+| **All** | **51 of 101** |
+
+The middle value was 0.6 s per step, about as fast as Claude. Not noticing the end is the real problem: after switching a setting on, it usually wants to tap the switch again. Acting only when two differently worded prompts agreed was right 69% of the time, which is still too low to let it touch a phone.
+
+Claude's choice is not always the only good one, so the true score is somewhat higher. A hand-made test of nine easy steps gave 16 of 18, which shows how misleading small tests can be.
