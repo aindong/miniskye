@@ -9,6 +9,7 @@ private val shapes = mapOf(
     "swipe" to Regex("""(\d{1,5})\s*,\s*(\d{1,5})\s+(\d{1,5})\s*,\s*(\d{1,5})"""),
     "wait" to Regex("""(\d{1,5})"""),
 )
+private val byName = setOf("tap", "hold")
 private val bare = setOf("clear", "enter", "back", "home")
 private val withText = setOf("type", "open", "say", "ask", "done")
 
@@ -20,6 +21,7 @@ fun parseCommand(line: String): Command? {
     return when (name) {
         in shapes -> shapes.getValue(name).matchEntire(rest)
             ?.let { Command(name, it.groupValues.drop(1).map(String::toInt), "") }
+            ?: rest.trim('"', '“', '”').takeIf { name in byName && it.any(Char::isLetter) }?.let { Command(name, emptyList(), it) }
         in bare -> if (rest.isEmpty()) Command(name, emptyList(), "") else null
         in withText -> if (rest.isNotEmpty()) Command(name, emptyList(), rest) else null
         else -> null

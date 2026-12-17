@@ -2,6 +2,9 @@
   "commands": [
     ["tap 217,1031", ["tap", [217, 1031], ""]],
     ["  hold 5, 6 ", ["hold", [5, 6], ""]],
+    ["tap Display & touch", ["tap", [], "Display & touch"]],
+    ["tap \"Dark theme\"", ["tap", [], "Dark theme"]],
+    ["tap 3 PM", ["tap", [], "3 PM"]],
     ["swipe 280,900 280,300", ["swipe", [280, 900, 280, 300], ""]],
     ["type hello, world 1,2", ["type", [], "hello, world 1,2"]],
     ["open Google Maps", ["open", [], "Google Maps"]],
@@ -15,7 +18,7 @@
     ["tap", null],
     ["tap 12", null],
     ["tap -4,10", null],
-    ["tap 1,2 then 3,4", null],
+    ["tap \"\"", null],
     ["type", null],
     ["home screen is visible", null],
     ["Open the Display page next.", null],

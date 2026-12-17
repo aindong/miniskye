@@ -48,6 +48,13 @@ private struct Element {
 }
 
 private extension [Element] {
+    /// Small models are better at copying a name than at copying coordinates.
+    func named(_ name: String) -> Element? {
+        let tappable = filter(\.tappable), name = name.lowercased()
+        return tappable.first { $0.label.lowercased() == name || ($0.label + $0.kind).lowercased() == name }
+            ?? tappable.filter { $0.label.lowercased().contains(name) }.min { $0.label.count < $1.label.count }
+    }
+
     func at(_ point: CGPoint) -> Element? {
         filter { $0.frame.contains(point) }.min { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
     }
@@ -222,8 +229,12 @@ private extension [Element] {
 
     func run(_ command: Command) async throws -> String? {
         defer { moved = true }
-        let points = stride(from: 0, to: command.numbers.count - 1, by: 2).map {
+        var points = stride(from: 0, to: command.numbers.count - 1, by: 2).map {
             CGPoint(x: CGFloat(command.numbers[$0]) / scale, y: CGFloat(command.numbers[$0 + 1]) / scale)
+        }
+        if ["tap", "hold"].contains(command.name), points.isEmpty {
+            guard let named = elements.named(command.text) else { return "nothing in the list is called \(command.text)" }
+            points = [CGPoint(x: named.frame.midX, y: named.frame.midY)]
         }
         if points.contains(where: { $0.x >= screen.width || $0.y >= screen.height }) { return "that point is outside the picture" }
         switch command.name {

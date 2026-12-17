@@ -15,7 +15,12 @@ struct Command {
         let rest = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : ""
         let point = #"\d{1,5}\s*,\s*\d{1,5}"#
         switch name {
-        case "tap", "hold": guard rest.matches(point) else { return nil }
+        case "tap", "hold":
+            if !rest.matches(point) {
+                text = rest.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”"))
+                if !text.contains(where: \.isLetter) { return nil }
+                return
+            }
         case "swipe": guard rest.matches(point + #"\s+"# + point) else { return nil }
         case "wait": guard rest.matches(#"\d{1,5}"#) else { return nil }
         case "clear", "enter", "back", "home":

@@ -54,6 +54,13 @@ private class Element(val label: String, val kind: String, val bounds: Rect, val
 private fun List<Element>.at(x: Int, y: Int) =
     filter { it.bounds.contains(x, y) }.minByOrNull { it.bounds.width() * it.bounds.height() }
 
+/** Small models are better at copying a name than at copying coordinates. */
+private fun List<Element>.named(name: String): Element? {
+    val tappable = filter { it.tappable }
+    return tappable.firstOrNull { it.label.equals(name, true) || (it.label + it.kind).equals(name, true) }
+        ?: tappable.filter { it.label.contains(name, true) }.minByOrNull { it.label.length }
+}
+
 /** The hands and eyes. Runs only while a task runs, apart from noting when the screen last changed. */
 class PhoneService : AccessibilityService(), Phone {
     companion object {
@@ -259,7 +266,12 @@ class PhoneService : AccessibilityService(), Phone {
     }
 
     private fun perform(command: Command): String? {
-        val n = command.numbers.map { (it / scale).roundToInt().toFloat() }
+        val n = if (command.name in setOf("tap", "hold") && command.numbers.isEmpty()) {
+            val named = elements.named(command.text) ?: return "nothing in the list is called ${command.text}"
+            listOf(named.bounds.exactCenterX(), named.bounds.exactCenterY())
+        } else {
+            command.numbers.map { (it / scale).roundToInt().toFloat() }
+        }
         val size = windows.currentWindowMetrics.bounds
         if (command.name != "wait" && n.chunked(2).any { (x, y) -> x >= size.width() || y >= size.height() }) {
             return "that point is outside the picture"
