@@ -9,11 +9,12 @@
 
 Type a task or say it out loud. MiniSkye looks at the screen, taps, types and swipes through your apps until the task is done. It runs on Android and iOS, with the AI model you choose.
 
-<img src="docs/demo.gif" width="600" alt="An Android phone and an iPhone side by side. Both add Ada Lovelace to the contacts and then switch to dark mode. Android finishes in 20.6 seconds, the iPhone in 23.1 seconds.">
+<img src="docs/demo.gif" width="600" alt="An Android phone and an iPhone side by side. Both add Ada Lovelace to the contacts and then switch to dark mode. Android finishes in 15.7 seconds, the iPhone in 22.2 seconds.">
 
-*The same task on both phones, at real speed, with Claude Opus 5.5. Filmed on an emulator and a simulator. The [full video with sound](docs/demo.mp4) also shows someone changing their mind by voice, halfway through a task.*
+*The same task on both phones, at real speed, with Claude Opus 5.5. Filmed on an emulator and a simulator. The [full video with sound](docs/demo.mp4) also shows it playing 2048, and speeding up when told to go faster.*
 
 - **Works across apps.** One task can go from Contacts to Settings without your help.
+- **Stays with you.** On Android it floats on top of every app. On iPhone it lives in the Dynamic Island.
 - **Talk to it.** Say the task, and on Android correct it while it works.
 - **Asks first.** Sending, paying and deleting need your yes, and that check is in the code, not only in the prompt.
 - **Your model.** Use a Claude or Codex login, an API key, an open model, or Gemma on the phone itself.
@@ -61,7 +62,9 @@ Needs the Android SDK and Java 17.
 
 Open MiniSkye, turn it on in Accessibility, fill in the model and start a task. If the Accessibility switch is greyed out, first allow restricted settings on the app's info page.
 
-To stop a task, touch the screen anywhere or press Stop.
+MiniSkye then floats on top of every app. Tap it to type or say a task. While it works it shows what it is doing, marks every touch, and moves aside when it is in the way. You can drag it to another place, or hide it in MiniSkye.
+
+To stop a task, tap the button and press Stop, or touch the app it is working in. During very quick swipes, such as in a game, only the button is reliable.
 
 ### Gemma on the phone (experimental)
 
@@ -79,7 +82,11 @@ Needs Xcode 27.
     ios/run.sh                          # the booted simulator
     TEAM=ABCDE12345 ios/run.sh <id>     # a real iPhone in Developer Mode
 
-iOS lets no app see or touch another app. A UI test runner can, so the agent runs inside one, and the MiniSkye app is its remote control. The Mac has to start it and stay connected. To stop a task, switch back to MiniSkye.
+iOS lets no app see or touch another app. A UI test runner can, so the agent runs inside one, and the MiniSkye app is its remote control. The Mac has to start it and stay connected.
+
+While it works, the Dynamic Island shows each step. It opens when MiniSkye has a question, with Yes and No, and again with the result. If iOS has put MiniSkye to sleep, or the question is long, MiniSkye comes to the front and asks there.
+
+To stop a task, tap the Dynamic Island or open MiniSkye.
 
 Neither version can go into an app store: Google Play prohibits autonomous use of the Accessibility API, and the iOS runner relies on private test APIs.
 
@@ -87,7 +94,7 @@ Neither version can go into an app store: Google Play prohibits autonomous use o
 
 Press **Talk** and say the task. It starts when you stop speaking, and reads its questions and the result out loud.
 
-On Android you can also press Talk while it works, to correct it ("no, the other one") or change the task. On iPhone that is not possible, because iOS pauses MiniSkye while another app is open.
+On Android you can also tap the floating button and press Talk while it works, to correct it ("no, the other one"), change the task or say "faster". On iPhone that is not possible yet.
 
 A spoken "yes" only approves a risky step when that is all you say. "Yes, but change the name" does not.
 
@@ -105,8 +112,8 @@ Short commands, several steps per reply and no waiting for the end of a reply ar
 | Path | What it is |
 |---|---|
 | [shared/prompt.txt](shared/prompt.txt) | The whole prompt and command language, used by both apps |
-| [android/](android/app/src/main/java/dev/miniskye) | Kotlin app without runtime dependencies. `PhoneService.kt` sees and touches, `Agent.kt` is the loop |
-| [ios/](ios) | SwiftUI app and the runner. `Runner.swift` sees and touches, `Agent.swift` is the loop |
+| [android/](android/app/src/main/java/dev/miniskye) | Kotlin app without runtime dependencies. `PhoneService.kt` sees and touches, `Agent.kt` is the loop, `Floating.kt` is the button |
+| [ios/](ios) | SwiftUI app and the runner. `Runner.swift` sees and touches, `Agent.swift` is the loop, `Island/` is the Dynamic Island |
 | [android/gemma/](android/gemma/src/main/java/dev/miniskye/gemma) | Optional companion that runs a Gemma file on the phone |
 | [bridge/bridge.mjs](bridge/bridge.mjs) | Turns a Claude Code or Codex login into a local model server |
 
