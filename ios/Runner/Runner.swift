@@ -128,6 +128,8 @@ private extension [Element] {
 
     // MARK: Eyes
 
+    var apps: [String] { knownApps.keys.sorted().map(\.capitalized) }
+
     func look() async throws -> Screen {
         let (image, thumbnail) = try await settledPicture()
         let front = Touch.frontApp() ?? ""

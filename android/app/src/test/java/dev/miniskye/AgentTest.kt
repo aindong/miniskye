@@ -13,6 +13,7 @@ class AgentTest {
     private val requests = mutableListOf<String>()
 
     private val phone = object : Phone {
+        override val apps = listOf("Clock", "Settings")
         override fun look() = Phone.Screen("aGk=", 560, 1244, "10,20 OK", false)
         override fun run(command: Command): String? {
             seen += command.name + command.numbers + command.text
@@ -54,6 +55,12 @@ class AgentTest {
         assertEquals(listOf("tap[1, 2]", "type[]hi there", "enter[]"), seen)
     }
 
+    @Test fun firstTurnListsTheApps() {
+        run(listOf("open Clock"), listOf("done x"))
+        assertTrue("Installed apps: Clock, Settings" in requests[0])
+        assertTrue("Installed apps" !in requests[1])
+    }
+
     @Test fun doneCountsOnlyAfterSeeingTheResult() {
         assertEquals("Really done", run(listOf("tap 1,2\ndone Too early"), listOf("done Really done")))
         assertTrue("not finished yet" in requests[1])
@@ -69,6 +76,13 @@ class AgentTest {
         run(listOf("ask Send it?\ntap 1,2"), listOf("done x"))
         assertEquals(emptyList<String>(), seen)
         assertTrue("user: Yes" in requests[1])
+    }
+
+    @Test fun stopsAModelThatRepeatsItself() {
+        val result = run(*Array(6) { listOf("tap 1,2") })
+        assertTrue("kept repeating" in result)
+        assertTrue("exactly the same commands" !in requests[1])
+        assertTrue("exactly the same commands" in requests[2])
     }
 
     @Test fun retriesABusyServer() = assertEquals("ok", run(503, listOf("done ok")))

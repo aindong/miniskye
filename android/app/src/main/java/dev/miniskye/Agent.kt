@@ -6,6 +6,9 @@ import java.io.IOException
 interface Phone {
     class Screen(val jpegBase64: String, val width: Int, val height: Int, val elements: String, val sameAsBefore: Boolean)
 
+    /** Names that `open` understands. */
+    val apps: List<String>
+
     /** Waits for the screen to stop moving, then takes a picture. */
     fun look(): Screen
 
@@ -19,6 +22,7 @@ interface Phone {
 }
 
 private const val MAX_TURNS = 60
+private const val MAX_REPEATS = 5
 
 // shortcut: the log keeps the newest 8,000 characters, summarize it if tasks outgrow that
 private const val MAX_LOG = 8_000
@@ -41,6 +45,8 @@ class Agent(
 
     /** Returns the outcome in words for the user. */
     fun run(): String {
+        var previous = ""
+        var repeats = 0
         repeat(MAX_TURNS) {
             val screen = phone.look()
             if (screen.sameAsBefore && log.isNotEmpty()) note("the screen looks the same as before these commands")
@@ -49,13 +55,17 @@ class Agent(
             if (stopped) return "Stopped."
             turn.result?.let { return it }
             if (turn.commands == 0) note("your reply had no valid command")
+            repeats = if (turn.done == previous) repeats + 1 else 0
+            previous = turn.done
+            if (repeats == MAX_REPEATS) return "Stopped, because the model kept repeating the same step."
+            if (repeats > 0) note("you sent exactly the same commands again. If the screen shows that the task is complete, reply with done. Otherwise do something different")
             log.append("-- new picture --\n")
         }
         return "Stopped after $MAX_TURNS steps without finishing."
     }
 
     private fun askWithRetry(screen: Phone.Screen, turn: Turn) {
-        val text = "Task: $task\n\nLog:\n${log.takeLast(MAX_LOG).ifEmpty { "(nothing yet)" }}\n\n" +
+        val text = "Task: $task\n\nLog:\n${log.takeLast(MAX_LOG).ifEmpty { "(nothing yet, so open the right app first)\n\nInstalled apps: ${phone.apps.joinToString(", ")}" }}\n\n" +
             "The picture is ${screen.width}x${screen.height}." +
             if (screen.elements.isEmpty()) "" else "\nElements on screen, by center:\n${screen.elements}"
         var attempt = 0
@@ -80,6 +90,7 @@ class Agent(
 
     private inner class Turn {
         var commands = 0
+        var done = ""
         var result: String? = null
         private var touched = false
         private var skipRest = false
@@ -100,6 +111,7 @@ class Agent(
             if (stopped || skipRest) return
             val command = parseCommand(line) ?: return
             commands++
+            done += line.trim() + '\n'
             log.append(line.trim()).append('\n')
             when (command.name) {
                 "say" -> phone.show(command.text)

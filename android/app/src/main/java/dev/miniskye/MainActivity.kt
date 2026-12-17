@@ -99,7 +99,6 @@ class MainActivity : Activity() {
             model.isEmpty() -> fields.getValue("model").error = "Type a model name"
             else -> {
                 phone.start(task.text.toString().trim(), Server(server, key, model))
-                moveTaskToBack(true)
             }
         }
     }
