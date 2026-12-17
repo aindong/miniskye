@@ -111,10 +111,10 @@ private extension [Element] {
                 XCUIDevice.shared.press(.home)
                 moved = true
                 result = try await Agent(phone: self, server: server, prompt: String(contentsOf: url, encoding: .utf8), task: task).run()
-                app.activate()
+                if !link.hasIsland { app.activate() }
             } catch {
                 result = Task.isCancelled ? "Stopped." : "Could not go on: \(error.localizedDescription)"
-                if !Task.isCancelled { app.activate() }
+                if !Task.isCancelled && !link.hasIsland { app.activate() }
             }
             work = nil
             link.update { $0 = .init(running: false, status: result) }
@@ -240,6 +240,11 @@ private extension [Element] {
             points = [CGPoint(x: named.frame.midX, y: named.frame.midY)]
         }
         if points.contains(where: { $0.x >= screen.width || $0.y >= screen.height }) { return "that point is outside the picture" }
+        link.update {
+            $0.step = command.name
+            $0.doing = describe(command, points.first)
+            $0.steps += 1
+        }
         switch command.name {
         case "tap": return try await tap(points[0])
         case "hold": return send(Touch.from(points[0], to: points[0], hold: 0.8, move: 0))
@@ -260,6 +265,19 @@ private extension [Element] {
         default: return "unknown command"
         }
         return nil
+    }
+
+    /// Never the typed text: it would show on the Lock Screen.
+    private func describe(_ command: Command, _ point: CGPoint?) -> String {
+        switch command.name {
+        case "tap", "hold": "Tapping \(point.flatMap { elements.at($0)?.label } ?? "the screen")"
+        case "swipe": "Swiping"
+        case "open": "Opening \(command.text)"
+        case "back": "Going back"
+        case "home": "Going home"
+        case "wait": "Waiting"
+        default: "Typing"
+        }
     }
 
     private func send(_ error: Error?) -> String? { error?.localizedDescription }
@@ -291,15 +309,28 @@ private extension [Element] {
 
     // MARK: Talking to the user
 
-    /// iOS cannot draw over other apps, so questions are answered inside MiniSkye.
+    /// The Dynamic Island can ask when the app is awake. Otherwise, or for a long question, MiniSkye comes to the front.
     func ask(_ question: String) async throws -> String {
         let before = Touch.frontApp() ?? ""
         link.update { $0.question = question }
-        app.activate()
-        defer { link.update { $0.question = nil } }
+        let watch = Task {
+            while !Task.isCancelled {
+                if !link.hasIsland || question.count > 120 { return app.activate() }
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
+        defer {
+            watch.cancel()
+            link.update { $0.question = nil }
+        }
         let reply = try await withCheckedThrowingContinuation { answer = $0 }
         approved = reply == "Yes" && question.range(of: risky, options: .regularExpression) != nil
-        if before == "com.apple.springboard" { XCUIDevice.shared.press(.home) } else { XCUIApplication(bundleIdentifier: before).activate() }
+        if Touch.frontApp() != before {
+            if before == "com.apple.springboard" { XCUIDevice.shared.press(.home) } else { XCUIApplication(bundleIdentifier: before).activate() }
+        } else {
+            // The open island covers the top of the app but not the model's picture, and a tap on it would stop the task.
+            _ = send(Touch.from(CGPoint(x: screen.midX, y: 110), to: CGPoint(x: screen.midX, y: 5), hold: 0.02, move: 0.1))
+        }
         moved = true
         _ = try await settledPicture() // the switch back is animated, and touches during it get lost
         moved = true

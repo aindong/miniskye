@@ -5,13 +5,16 @@ import Network
 final class Link: @unchecked Sendable {
     struct Request: Decodable {
         let token, action: String
-        var task, server, key, model, text: String?
+        var task, server, key, model, text, island: String?
     }
 
     struct State: Encodable {
         var running = false
         var status = ""
         var question: String?
+        var step: String?
+        var doing: String?
+        var steps = 0
     }
 
     let token = UUID().uuidString // other apps on the phone can reach the port, but not guess this
@@ -19,6 +22,10 @@ final class Link: @unchecked Sendable {
     private let queue = DispatchQueue(label: "link")
     private let lock = NSLock()
     private var state = State()
+    private var islandSeen = Date.distantPast
+
+    /// The app is awake and can ask and report through the Dynamic Island. iOS may still put it to sleep.
+    var hasIsland: Bool { lock.withLock { -islandSeen.timeIntervalSinceNow < 2 } }
     private let onRequest: (Request) -> Void
 
     init(onRequest: @escaping (Request) -> Void) throws {
@@ -60,6 +67,7 @@ final class Link: @unchecked Sendable {
             guard let request = try? JSONDecoder().decode(Request.self, from: all[..<end]), request.token == token else {
                 return connection.cancel()
             }
+            if let island = request.island { lock.withLock { islandSeen = island == "yes" ? .now : .distantPast } }
             onRequest(request)
             let reply = (try? JSONEncoder().encode(lock.withLock { state })) ?? Data()
             connection.send(content: reply, isComplete: true, completion: .contentProcessed { _ in connection.cancel() })

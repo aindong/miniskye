@@ -1,4 +1,3 @@
-import Network
 import Security
 import SwiftUI
 
@@ -69,7 +68,7 @@ private struct MainView: View {
                 } header: {
                     Text("Model")
                 } footer: {
-                    Text("During a task, pictures of your screen go to this server. To take over, switch back to MiniSkye.")
+                    Text("During a task, pictures of your screen go to this server. To stop, tap the Dynamic Island or open MiniSkye.")
                 }
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -95,6 +94,7 @@ private struct MainView: View {
             guard spoken, let question else { return }
             voice.speak(question) { listen { answer($0) } }
         }
+        .task { if state?.running != true { await Island.clear() } }
         .task(id: phase) {
             while phase == .active, !Task.isCancelled {
                 state = await RunnerState.send(["action": "state"])
@@ -105,7 +105,11 @@ private struct MainView: View {
 
     private func start() {
         typing = false
-        send(["action": "start", "task": task, "server": server, "key": key, "model": model])
+        let request = ["action": "start", "task": task, "server": server, "key": key, "model": model]
+        Task {
+            Island.follow(task, quiet: spoken)
+            state = await RunnerState.send(request)
+        }
     }
 
     private func listen(then: @escaping (String) -> Void) {
@@ -124,37 +128,6 @@ private struct MainView: View {
     }
 
     private func send(_ request: [String: String]) { Task { state = await RunnerState.send(request) } }
-}
-
-/// What the runner says about itself. Nil means it is not there.
-private struct RunnerState: Decodable {
-    var running: Bool
-    var status: String
-    var question: String?
-
-    /// The runner passes its address when it launches the app. Kept for when the user reopens the app themselves.
-    static func send(_ request: [String: String]) async -> RunnerState? {
-        let environment = ProcessInfo.processInfo.environment
-        for name in ["MINISKYE_PORT", "MINISKYE_TOKEN"] {
-            if let value = environment[name] { UserDefaults.standard.set(value, forKey: name) }
-        }
-        guard let token = UserDefaults.standard.string(forKey: "MINISKYE_TOKEN"),
-              let port = UserDefaults.standard.string(forKey: "MINISKYE_PORT").flatMap(NWEndpoint.Port.init),
-              var body = try? JSONEncoder().encode(request.merging(["token": token]) { $1 }) else { return nil }
-        body.append(UInt8(ascii: "\n"))
-        let connection = NWConnection(host: .ipv4(.loopback), port: port, using: .tcp)
-        defer { connection.cancel() }
-        connection.start(queue: .global())
-        let timeout = Task { try await Task.sleep(for: .seconds(3)); connection.cancel() }
-        defer { timeout.cancel() }
-        let data: Data? = await withCheckedContinuation { done in
-            connection.send(content: body, completion: .contentProcessed { error in
-                if error != nil { return done.resume(returning: nil) }
-                connection.receiveMessage { data, _, _, _ in done.resume(returning: data) }
-            })
-        }
-        return data.flatMap { try? JSONDecoder().decode(RunnerState.self, from: $0) }
-    }
 }
 
 private enum Keychain {

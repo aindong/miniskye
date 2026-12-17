@@ -16,12 +16,14 @@
 			productRefGroup = A00000000000000000000004;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A00000000000000000000010, A00000000000000000000020);
+			targets = (A00000000000000000000010, A00000000000000000000020, A00000000000000000000040);
 		};
-		A00000000000000000000003 = { isa = PBXGroup; children = (A00000000000000000000005, A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A00000000000000000000004); sourceTree = "<group>"; };
-		A00000000000000000000004 /* Products */ = { isa = PBXGroup; children = (A00000000000000000000011, A00000000000000000000021); name = Products; sourceTree = "<group>"; };
+		A00000000000000000000003 = { isa = PBXGroup; children = (A00000000000000000000005, A00000000000000000000006, A00000000000000000000050, A00000000000000000000051, A00000000000000000000007, A00000000000000000000008, A00000000000000000000004); sourceTree = "<group>"; };
+		A00000000000000000000004 /* Products */ = { isa = PBXGroup; children = (A00000000000000000000011, A00000000000000000000021, A00000000000000000000041); name = Products; sourceTree = "<group>"; };
 		A00000000000000000000005 /* App */ = { isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 		A00000000000000000000006 /* Runner */ = { isa = PBXFileSystemSynchronizedRootGroup; path = Runner; sourceTree = "<group>"; };
+		A00000000000000000000050 /* Shared */ = { isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		A00000000000000000000051 /* Island */ = { isa = PBXFileSystemSynchronizedRootGroup; path = Island; sourceTree = "<group>"; };
 		A00000000000000000000007 /* prompt.txt */ = { isa = PBXFileReference; lastKnownFileType = text; name = prompt.txt; path = ../shared/prompt.txt; sourceTree = "<group>"; };
 		A00000000000000000000008 /* cases.json */ = { isa = PBXFileReference; lastKnownFileType = text.json; name = cases.json; path = ../shared/cases.json; sourceTree = "<group>"; };
 		A00000000000000000000009 = { isa = PBXBuildFile; fileRef = A00000000000000000000007; };
@@ -29,10 +31,10 @@
 		A00000000000000000000010 /* MiniSkye */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A00000000000000000000012;
-			buildPhases = (A00000000000000000000013, A00000000000000000000014, A00000000000000000000015);
+			buildPhases = (A00000000000000000000013, A00000000000000000000014, A00000000000000000000015, A00000000000000000000016);
 			buildRules = ();
-			dependencies = ();
-			fileSystemSynchronizedGroups = (A00000000000000000000005);
+			dependencies = (A00000000000000000000046);
+			fileSystemSynchronizedGroups = (A00000000000000000000005, A00000000000000000000050);
 			name = MiniSkye;
 			productName = MiniSkye;
 			productReference = A00000000000000000000011;
@@ -42,6 +44,40 @@
 		A00000000000000000000013 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A00000000000000000000014 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A00000000000000000000015 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000016 /* Embed extensions */ = { isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A00000000000000000000017); name = "Embed extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000017 = { isa = PBXBuildFile; fileRef = A00000000000000000000041; settings = { ATTRIBUTES = (RemoveHeadersOnCopy); }; };
+		A00000000000000000000040 /* Island */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000042;
+			buildPhases = (A00000000000000000000043, A00000000000000000000044, A00000000000000000000045);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (A00000000000000000000051, A00000000000000000000050);
+			name = Island;
+			productName = Island;
+			productReference = A00000000000000000000041;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A00000000000000000000041 = { isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Island.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000043 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000044 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000045 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000046 = { isa = PBXTargetDependency; target = A00000000000000000000040; targetProxy = A00000000000000000000047; };
+		A00000000000000000000047 = { isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000040; remoteInfo = Island; };
+		A00000000000000000000042 = { isa = XCConfigurationList; buildConfigurations = (A00000000000000000000048); defaultConfigurationName = Debug; };
+		A00000000000000000000048 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = "Island-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = MiniSkye;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = dev.miniskye.app.island;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		A00000000000000000000020 /* Runner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A00000000000000000000022;
@@ -88,6 +124,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				INFOPLIST_KEY_CFBundleDisplayName = MiniSkye;
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MiniSkye listens when you press Talk, so you can say what your phone should do.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "MiniSkye turns what you say into a task.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
