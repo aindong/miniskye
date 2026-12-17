@@ -1,0 +1,39 @@
+{
+  "commands": [
+    ["tap 217,1031", ["tap", [217, 1031], ""]],
+    ["  hold 5, 6 ", ["hold", [5, 6], ""]],
+    ["swipe 280,900 280,300", ["swipe", [280, 900, 280, 300], ""]],
+    ["type hello, world 1,2", ["type", [], "hello, world 1,2"]],
+    ["open Google Maps", ["open", [], "Google Maps"]],
+    ["wait 800", ["wait", [800], ""]],
+    ["wait 999999999999", null],
+    ["back", ["back", [], ""]],
+    ["clear", ["clear", [], ""]],
+    ["done Dark theme is on.", ["done", [], "Dark theme is on."]],
+    ["", null],
+    ["</br>", null],
+    ["tap", null],
+    ["tap 12", null],
+    ["tap -4,10", null],
+    ["tap 1,2 then 3,4", null],
+    ["type", null],
+    ["home screen is visible", null],
+    ["Open the Display page next.", null],
+    ["Dark theme is under Display & touch.", null]
+  ],
+  "servers": [
+    ["https://api.anthropic.com/v1", true],
+    ["http://192.168.1.20:8765/v1", true],
+    ["http://10.0.2.2:11434/v1", true],
+    ["http://172.20.1.5/v1", true],
+    ["http://100.101.2.3:8765/v1", true],
+    ["http://localhost:1234/v1", true],
+    ["http://mac-mini.local:8765/v1", true],
+    ["http://api.openai.com/v1", false],
+    ["http://10.evil.com/v1", false],
+    ["http://172.32.0.1/v1", false],
+    ["ftp://192.168.1.1/v1", false],
+    ["api.openai.com/v1", false],
+    ["", false]
+  ]
+}

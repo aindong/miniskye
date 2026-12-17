@@ -1,0 +1,81 @@
+package dev.miniskye
+
+import com.sun.net.httpserver.HttpServer
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetSocketAddress
+
+/** Runs the whole loop against a scripted server. */
+class AgentTest {
+    private val seen = mutableListOf<String>()
+    private val requests = mutableListOf<String>()
+
+    private val phone = object : Phone {
+        override fun look() = Phone.Screen("aGk=", 560, 1244, "10,20 OK", false)
+        override fun run(command: Command): String? {
+            seen += command.name + command.numbers + command.text
+            return if (command.text == "Nope") "no app called Nope" else null
+        }
+        override fun ask(question: String) = "Yes"
+        override fun show(status: String) { seen += "show $status" }
+    }
+
+    /** Each reply is a list of pieces as a model would stream them, or a status code to fail with. */
+    private fun run(vararg replies: Any): String {
+        val queue = ArrayDeque(replies.toList())
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/v1/chat/completions") { exchange ->
+            requests += exchange.requestBody.bufferedReader().readText()
+            val reply = queue.removeFirst()
+            if (reply is Int) {
+                exchange.sendResponseHeaders(reply, 0)
+            } else {
+                exchange.sendResponseHeaders(200, 0)
+                for (piece in reply as List<*>) {
+                    val event = JSONObject().put("choices", listOf(mapOf("delta" to mapOf("content" to piece))))
+                    exchange.responseBody.write("data: $event\n\n".toByteArray())
+                }
+                exchange.responseBody.write("data: [DONE]\n\n".toByteArray())
+            }
+            exchange.close()
+        }
+        http.start()
+        try {
+            return Agent(phone, Server("http://127.0.0.1:${http.address.port}/v1", "k", "m"), "prompt", "task").run()
+        } finally {
+            http.stop(0)
+        }
+    }
+
+    @Test fun runsLinesThatArriveInPieces() {
+        assertEquals("All set", run(listOf("I will tap.\nta", "p 1,", "2\ntype hi", " there\nen", "ter"), listOf("done All set")))
+        assertEquals(listOf("tap[1, 2]", "type[]hi there", "enter[]"), seen)
+    }
+
+    @Test fun doneCountsOnlyAfterSeeingTheResult() {
+        assertEquals("Really done", run(listOf("tap 1,2\ndone Too early"), listOf("done Really done")))
+        assertTrue("not finished yet" in requests[1])
+    }
+
+    @Test fun stopsTheReplyWhenACommandFails() {
+        run(listOf("open Nope\ntap 1,2"), listOf("done x"))
+        assertEquals(listOf("open[]Nope"), seen)
+        assertTrue("no app called Nope" in requests[1])
+    }
+
+    @Test fun answerGoesBackToTheModelAndEndsTheReply() {
+        run(listOf("ask Send it?\ntap 1,2"), listOf("done x"))
+        assertEquals(emptyList<String>(), seen)
+        assertTrue("user: Yes" in requests[1])
+    }
+
+    @Test fun retriesABusyServer() = assertEquals("ok", run(503, listOf("done ok")))
+
+    @Test fun reportsAWrongKeyAtOnce() {
+        val error = runCatching { run(401) }.exceptionOrNull()
+        assertEquals(401, (error as ServerError).status)
+        assertEquals(1, requests.size)
+    }
+}

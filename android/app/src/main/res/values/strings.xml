@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MiniSkye</string>
+    <string name="service_description">While a task runs, MiniSkye sends pictures of your screen to the AI model you chose, and taps and types for you. It does nothing until you start a task.</string>
+    <string name="task_hint">What should your phone do?</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="enable">Turn on MiniSkye in Accessibility</string>
+    <string name="model_section">Model</string>
+    <string name="connect_with">Connect with</string>
+    <string name="server">Server</string>
+    <string name="key">Key</string>
+    <string name="model">Model name</string>
+    <string name="privacy">During a task, pictures of your screen go to this server.</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="reply">Reply</string>
+    <string name="reply_hint">Or type an answer</string>
+</resources>
