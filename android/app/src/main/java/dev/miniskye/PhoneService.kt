@@ -80,6 +80,11 @@ class PhoneService : AccessibilityService(), Phone {
     private val windows by lazy { getSystemService(WindowManager::class.java) }
     private var strip: View? = null
     private var question: View? = null
+    private var onAnswer: ((String) -> Unit)? = null
+    val voice by lazy { Voice(this) }
+
+    /** The task was spoken, so speak back. */
+    private var spoken = false
 
     @Volatile private var lastEvent = 0L
     @Volatile private var lastGesture = 0L
@@ -113,6 +118,7 @@ class PhoneService : AccessibilityService(), Phone {
 
     override fun onDestroy() {
         stop()
+        voice.close()
         instance = null
         onChange?.invoke()
         super.onDestroy()
@@ -120,8 +126,9 @@ class PhoneService : AccessibilityService(), Phone {
 
     // --- Task lifecycle, on the main thread
 
-    fun start(task: String, server: Server) {
+    fun start(task: String, server: Server, spoken: Boolean) {
         if (running) return
+        this.spoken = spoken
         approved = false
         lastThumbnail = null
         val prompt = assets.open("prompt.txt").bufferedReader().use { it.readText() }
@@ -142,7 +149,24 @@ class PhoneService : AccessibilityService(), Phone {
         }.apply { start() }
     }
 
+    /** Talking during a task answers the open question, or steers the agent. */
+    fun talk() {
+        val before = status
+        voice.listen(onReady = { setStatus(getString(R.string.listening)) }, onFail = { setStatus(it) }) { words, final ->
+            setStatus(words)
+            if (!final) return@listen
+            spoken = true
+            val answer = onAnswer
+            when {
+                answer != null -> answer(spokenAnswer(words))
+                words.trim().lowercase() in setOf("stop", "cancel", "stop it") -> stop()
+                else -> agent?.hear(words) ?: setStatus(before)
+            }
+        }
+    }
+
     fun stop() {
+        voice.quiet()
         agent?.stop()
         worker?.interrupt()
     }
@@ -156,6 +180,7 @@ class PhoneService : AccessibilityService(), Phone {
         strip = null
         question = null
         setStatus(result)
+        if (spoken && !userStopped) voice.speak(result)
         // After a stop the user is already doing something else, so stay out of the way.
         if (!userStopped) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -394,7 +419,7 @@ class PhoneService : AccessibilityService(), Phone {
         val reply = try {
             answer.take()
         } finally {
-            mainExecutor.execute { this.question?.let(windows::removeView); this.question = null }
+            mainExecutor.execute { this.question?.let(windows::removeView); this.question = null; onAnswer = null }
         }
         approved = reply == getString(R.string.yes) && risky.containsMatchIn(question)
         return reply
@@ -404,6 +429,7 @@ class PhoneService : AccessibilityService(), Phone {
 
     @SuppressLint("InflateParams")
     private fun showQuestion(text: String, onAnswer: (String) -> Unit) {
+        this.onAnswer = onAnswer
         val view = LayoutInflater.from(themed()).inflate(R.layout.question, null)
         view.findViewById<TextView>(R.id.question).text = text
         val input = view.findViewById<EditText>(R.id.answer)
@@ -414,6 +440,7 @@ class PhoneService : AccessibilityService(), Phone {
         }
         windows.addView(view, overlay(WindowManager.LayoutParams.WRAP_CONTENT, 0).apply { gravity = Gravity.CENTER })
         question = view
+        if (spoken) voice.speak(text) { if (this.onAnswer != null) talk() }
     }
 
     /** Sits on the status bar, so it covers no part of any app. */
@@ -421,6 +448,7 @@ class PhoneService : AccessibilityService(), Phone {
     private fun showStrip() {
         val view = LayoutInflater.from(themed()).inflate(R.layout.strip, null)
         view.findViewById<Button>(R.id.stop).setOnClickListener { stop() }
+        view.findViewById<Button>(R.id.talk).setOnClickListener { talk() }
         view.setOnTouchListener { _, event ->
             // A touch anywhere else that is not ours means the user wants the phone back.
             val ours = SystemClock.uptimeMillis() < lastGesture.let { if (it == Long.MAX_VALUE) it else it + 150 }

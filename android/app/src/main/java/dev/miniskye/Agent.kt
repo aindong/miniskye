@@ -38,6 +38,17 @@ class Agent(
         private set
     private val log = StringBuilder()
 
+    /** What the user said since the last turn. While set, the current reply is out of date. */
+    @Volatile private var words: String? = null
+
+    /** The user talks while the agent works. Their words replace whatever the model is writing now. */
+    @Synchronized fun hear(text: String) {
+        words = listOfNotNull(words, text).joinToString(" ")
+        server.cancel()
+    }
+
+    @Synchronized private fun takeWords() = words.also { words = null }
+
     fun stop() {
         stopped = true
         server.cancel()
@@ -53,6 +64,11 @@ class Agent(
             val turn = Turn()
             askWithRetry(screen, turn)
             if (stopped) return "Stopped."
+            takeWords()?.let {
+                log.append("user: ").append(it).append('\n')
+                repeats = 0
+                return@repeat
+            }
             turn.result?.let { return it }
             if (turn.commands == 0) note("your reply had no valid command")
             repeats = if (turn.done == previous) repeats + 1 else 0
@@ -74,7 +90,7 @@ class Agent(
                 server.ask(prompt, text, screen.jpegBase64, turn::onText)
                 return turn.end()
             } catch (error: IOException) {
-                if (stopped) return
+                if (stopped || words != null) return
                 // Once a command has run, the screen moved on, so take a new picture instead of asking again.
                 if (turn.commands > 0) return note("the connection dropped in the middle of your reply")
                 val temporary = error !is ServerError || error.status == 429 || error.status >= 500
@@ -108,7 +124,7 @@ class Agent(
         fun end() = execute(pending)
 
         private fun execute(line: String) {
-            if (stopped || skipRest) return
+            if (stopped || skipRest || words != null) return
             val command = parseCommand(line) ?: return
             commands++
             done += line.trim() + '\n'

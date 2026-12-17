@@ -11,12 +11,15 @@ import java.net.InetSocketAddress
 class AgentTest {
     private val seen = mutableListOf<String>()
     private val requests = mutableListOf<String>()
+    private var hearDuringTap: (() -> Unit)? = null
 
     private val phone = object : Phone {
         override val apps = listOf("Clock", "Settings")
         override fun look() = Phone.Screen("aGk=", 560, 1244, "10,20 OK", false)
         override fun run(command: Command): String? {
             seen += command.name + command.numbers + command.text
+            hearDuringTap?.invoke()
+            hearDuringTap = null
             return if (command.text == "Nope") "no app called Nope" else null
         }
         override fun ask(question: String) = "Yes"
@@ -24,7 +27,7 @@ class AgentTest {
     }
 
     /** Each reply is a list of pieces as a model would stream them, or a status code to fail with. */
-    private fun run(vararg replies: Any): String {
+    private fun run(vararg replies: Any, onAgent: (Agent) -> Unit = {}): String {
         val queue = ArrayDeque(replies.toList())
         val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         http.createContext("/v1/chat/completions") { exchange ->
@@ -44,7 +47,7 @@ class AgentTest {
         }
         http.start()
         try {
-            return Agent(phone, Server("http://127.0.0.1:${http.address.port}/v1", "k", "m"), "prompt", "task").run()
+            return Agent(phone, Server("http://127.0.0.1:${http.address.port}/v1", "k", "m"), "prompt", "task").also(onAgent).run()
         } finally {
             http.stop(0)
         }
@@ -83,6 +86,19 @@ class AgentTest {
         assertTrue("kept repeating" in result)
         assertTrue("exactly the same commands" !in requests[1])
         assertTrue("exactly the same commands" in requests[2])
+    }
+
+    @Test fun wordsFromTheUserReplaceTheReplyInProgress() {
+        lateinit var agent: Agent
+        hearDuringTap = { agent.hear("no, the other one") }
+        assertEquals("ok", run(listOf("tap 1,2\ntap 3,4\ndone Wrong one"), listOf("done ok")) { agent = it })
+        assertEquals(listOf("tap[1, 2]"), seen)
+        assertTrue("user: no, the other one" in requests[1])
+    }
+
+    @Test fun onlyABareYesApproves() {
+        assertEquals(listOf("Yes", "Yes", "No"), listOf("yes", "Yes please.", "no").map(::spokenAnswer))
+        assertEquals("yes but change the name", spokenAnswer("yes but change the name"))
     }
 
     @Test fun retriesABusyServer() = assertEquals("ok", run(503, listOf("done ok")))

@@ -5,6 +5,9 @@
     <string name="task_hint">What should your phone do?</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
+    <string name="talk">Talk</string>
+    <string name="wait">One moment…</string>
+    <string name="listening">Listening…</string>
     <string name="enable">Turn on MiniSkye in Accessibility</string>
     <string name="model_section">Model</string>
     <string name="connect_with">Connect with</string>

@@ -1,7 +1,9 @@
 package dev.miniskye
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
@@ -52,7 +54,8 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.enable).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        findViewById<Button>(R.id.start).setOnClickListener { startOrStop() }
+        findViewById<Button>(R.id.start).setOnClickListener { startOrStop(spoken = false) }
+        findViewById<Button>(R.id.talk).setOnClickListener { talk() }
     }
 
     private fun apply(position: Int) {
@@ -87,7 +90,24 @@ class MainActivity : Activity() {
         if (phone != null) log.text = phone.status
     }
 
-    private fun startOrStop() {
+    private fun talk() {
+        val phone = PhoneService.instance ?: return startOrStop(spoken = true)
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            return requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 0)
+        }
+        if (phone.running) return phone.talk()
+        log.setText(R.string.wait)
+        phone.voice.listen(onReady = { log.setText(R.string.listening) }, onFail = { log.text = it }) { words, final ->
+            task.setText(words)
+            if (final) startOrStop(spoken = true)
+        }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, names: Array<String>, results: IntArray) {
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) talk()
+    }
+
+    private fun startOrStop(spoken: Boolean) {
         val phone = PhoneService.instance
         save()
         val (server, key, model) = listOf("server", "key", "model").map { saved.getString(it, "")!! }
@@ -98,7 +118,7 @@ class MainActivity : Activity() {
             !isSafeServer(server) -> fields.getValue("server").error = "Use https, or http on your own network"
             model.isEmpty() -> fields.getValue("model").error = "Type a model name"
             else -> {
-                phone.start(task.text.toString().trim(), Server(server, key, model))
+                phone.start(task.text.toString().trim(), Server(server, key, model), spoken)
             }
         }
     }
