@@ -12,6 +12,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Spinner
+import android.widget.Switch
 import android.widget.TextView
 
 private class Preset(val name: String, val server: String, val model: String) {
@@ -27,8 +28,14 @@ private val presets = listOf(
 )
 
 class MainActivity : Activity() {
+    /** Reasons for the floating button to open this screen. */
+    companion object {
+        const val SET_UP = "dev.miniskye.SET_UP"
+        const val TALK = "dev.miniskye.TALK"
+    }
+
     // shortcut: the key sits in app-private storage with backup off, move it to the Keystore before shipping widely
-    private val saved by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    private val saved by lazy { settings() }
     private val task by lazy { findViewById<EditText>(R.id.task) }
     private val log by lazy { findViewById<TextView>(R.id.log) }
     private val fields by lazy {
@@ -55,8 +62,24 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.enable).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        findViewById<Button>(R.id.start).setOnClickListener { startOrStop(spoken = false) }
+        findViewById<Button>(R.id.start).setOnClickListener { startOrStop() }
         findViewById<Button>(R.id.talk).setOnClickListener { talk() }
+        val floating = findViewById<Switch>(R.id.floating)
+        floating.isChecked = saved.getBoolean("floating", true)
+        floating.setOnCheckedChangeListener { _, on ->
+            saved.edit().putBoolean("floating", on).apply()
+            PhoneService.instance?.refresh()
+        }
+        if (state == null) onNewIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        when (intent.action) {
+            SET_UP -> ready()
+            // Any app can send this, so it may only ask for the permission. Never start to listen here.
+            TALK -> if (!mayListen()) askToListen()
+        }
     }
 
     private fun apply(position: Int) {
@@ -92,35 +115,37 @@ class MainActivity : Activity() {
     }
 
     private fun talk() {
-        val phone = PhoneService.instance ?: return startOrStop(spoken = true)
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            return requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 0)
-        }
-        if (phone.running) return phone.talk()
-        log.setText(R.string.wait)
-        phone.voice.listen(onReady = { log.setText(R.string.listening) }, onFail = { log.text = it }) { words, final ->
-            task.setText(words)
-            if (final) startOrStop(spoken = true)
-        }
+        val phone = PhoneService.instance ?: return startOrStop()
+        if (!mayListen()) return askToListen()
+        if (ready()) phone.talk(task::setText)
     }
+
+    private fun mayListen() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun askToListen() = requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 0)
 
     override fun onRequestPermissionsResult(code: Int, names: Array<String>, results: IntArray) {
         if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) talk()
     }
 
-    private fun startOrStop(spoken: Boolean) {
-        val phone = PhoneService.instance
+    /** Saves the model, and points out what is wrong with it. */
+    private fun ready(): Boolean {
         save()
-        val (server, key, model) = listOf("server", "key", "model").map { saved.getString(it, "")!! }
+        val server = fields.getValue("server")
+        val model = fields.getValue("model")
+        if (!isSafeServer(saved.getString("server", "")!!)) server.error = "Use https, or http on your own network"
+        else if (model.text.isBlank()) model.error = "Type a model name"
+        else return true
+        return false
+    }
+
+    private fun startOrStop() {
+        val phone = PhoneService.instance
         when {
             phone == null -> log.text = "First turn on MiniSkye in Accessibility."
             phone.running -> phone.stop()
             task.text.isBlank() -> task.error = "Type a task"
-            !isSafeServer(server) -> fields.getValue("server").error = "Use https, or http on your own network"
-            model.isEmpty() -> fields.getValue("model").error = "Type a model name"
-            else -> {
-                phone.start(task.text.toString().trim(), Server(server, key, model), spoken)
-            }
+            ready() -> phone.start(task.text.toString().trim(), spoken = false)
         }
     }
 }

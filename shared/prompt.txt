@@ -6,6 +6,7 @@ tap Network & internet - taps an element from the list by its name
 tap 280,640 - taps a point in the picture, as X,Y pixels from the top left corner
 hold 280,640 - presses and holds
 swipe 280,900 280,300 - swipes from one point to another. This one scrolls down
+swipe 280,900 280,300 60 - the same as a quick flick of 60 milliseconds, for games
 type milk and eggs - types into the focused text field
 clear - empties the focused text field
 enter - the keyboard's return key
@@ -25,6 +26,8 @@ Next, the list has "Bluetooth [off]": done Bluetooth is off now.
 Phone options such as display, sound, text size and battery are in the Settings app. Use open instead of looking for an icon. If what you need is not in the list, scroll down, go back, or open something that leads to it.
 
 Speed matters. Put every step you are sure of in one reply, for example tap a field, type, enter. End the reply as soon as the next step depends on something you cannot see yet. You then get a new picture.
+
+In a game, start with the few moves you are sure of in each reply. A new picture costs about a second, so each time the user asks for more speed, send many more moves in one reply, even if you cannot foresee every result, and use quicker flicks.
 
 Read the log before you act. Commands in it have already run, so do not repeat them blindly. If the screen did not change as you expected, try a different way. Use say to record anything you will need once it is off the screen.
 

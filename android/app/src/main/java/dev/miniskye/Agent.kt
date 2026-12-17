@@ -47,7 +47,13 @@ class Agent(
         server.cancel()
     }
 
-    @Synchronized private fun takeWords() = words.also { words = null }
+    /** Returns true if there was something new. */
+    @Synchronized private fun takeWords(): Boolean {
+        val text = words ?: return false
+        log.append("user: ").append(text).append('\n')
+        words = null
+        return true
+    }
 
     fun stop() {
         stopped = true
@@ -61,11 +67,11 @@ class Agent(
         repeat(MAX_TURNS) {
             val screen = phone.look()
             if (screen.sameAsBefore && log.isNotEmpty()) note("the screen looks the same as before these commands")
+            takeWords() // said while the picture was taken
             val turn = Turn()
             askWithRetry(screen, turn)
             if (stopped) return "Stopped."
-            takeWords()?.let {
-                log.append("user: ").append(it).append('\n')
+            if (takeWords()) {
                 repeats = 0
                 return@repeat
             }
@@ -124,7 +130,8 @@ class Agent(
         fun end() = execute(pending)
 
         private fun execute(line: String) {
-            if (stopped || skipRest || words != null) return
+            if (words != null) throw IOException("The user said something new, so the rest of this reply is out of date.")
+            if (stopped || skipRest) return
             val command = parseCommand(line) ?: return
             commands++
             done += line.trim() + '\n'

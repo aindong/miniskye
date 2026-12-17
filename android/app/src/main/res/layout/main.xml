@@ -22,6 +22,8 @@
         </LinearLayout>
         <TextView android:id="@+id/log" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:textIsSelectable="true" />
+        <Switch android:id="@+id/floating" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:minHeight="48dp" android:text="@string/floating" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="28dp" android:accessibilityHeading="true" android:text="@string/model_section"
             android:textAppearance="@android:style/TextAppearance.DeviceDefault.Medium" android:textStyle="bold" />

@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MiniSkye</string>
-    <string name="service_description">While a task runs, MiniSkye sends pictures of your screen to the AI model you chose, and taps and types for you. It does nothing until you start a task.</string>
+    <string name="service_description">While a task runs, MiniSkye sends pictures of your screen to the AI model you chose, and taps and types for you. It does nothing until you start a task. A small button stays on top of other apps, so you can start one anywhere.</string>
     <string name="task_hint">What should your phone do?</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
     <string name="talk">Talk</string>
     <string name="wait">One moment…</string>
     <string name="listening">Listening…</string>
+    <string name="working">Working</string>
+    <string name="done">Done</string>
+    <string name="asking">Needs an answer</string>
+    <string name="floating">Show the floating button</string>
     <string name="enable">Turn on MiniSkye in Accessibility</string>
     <string name="model_section">Model</string>
     <string name="connect_with">Connect with</string>

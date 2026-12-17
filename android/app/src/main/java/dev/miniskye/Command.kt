@@ -6,7 +6,7 @@ data class Command(val name: String, val numbers: List<Int>, val text: String)
 private val shapes = mapOf(
     "tap" to Regex("""(\d{1,5})\s*,\s*(\d{1,5})"""),
     "hold" to Regex("""(\d{1,5})\s*,\s*(\d{1,5})"""),
-    "swipe" to Regex("""(\d{1,5})\s*,\s*(\d{1,5})\s+(\d{1,5})\s*,\s*(\d{1,5})"""),
+    "swipe" to Regex("""(\d{1,5})\s*,\s*(\d{1,5})\s+(\d{1,5})\s*,\s*(\d{1,5})(?:\s+(\d{1,4}))?"""),
     "wait" to Regex("""(\d{1,5})"""),
 )
 private val byName = setOf("tap", "hold")
@@ -20,7 +20,7 @@ fun parseCommand(line: String): Command? {
     val rest = trimmed.substringAfter(' ', "").trim()
     return when (name) {
         in shapes -> shapes.getValue(name).matchEntire(rest)
-            ?.let { Command(name, it.groupValues.drop(1).map(String::toInt), "") }
+            ?.let { Command(name, it.groupValues.drop(1).filter(String::isNotEmpty).map(String::toInt), "") }
             ?: rest.trim('"', '“', '”').takeIf { name in byName && it.any(Char::isLetter) }?.let { Command(name, emptyList(), it) }
         in bare -> if (rest.isEmpty()) Command(name, emptyList(), "") else null
         in withText -> if (rest.isNotEmpty()) Command(name, emptyList(), rest) else null

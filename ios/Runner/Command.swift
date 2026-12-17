@@ -21,7 +21,7 @@ struct Command {
                 if !text.contains(where: \.isLetter) { return nil }
                 return
             }
-        case "swipe": guard rest.matches(point + #"\s+"# + point) else { return nil }
+        case "swipe": guard rest.matches(point + #"\s+"# + point + #"(\s+\d{1,4})?"#) else { return nil }
         case "wait": guard rest.matches(#"\d{1,5}"#) else { return nil }
         case "clear", "enter", "back", "home":
             if !rest.isEmpty { return nil }

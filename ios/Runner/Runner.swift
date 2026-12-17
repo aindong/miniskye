@@ -82,7 +82,11 @@ private extension [Element] {
         let port = try await link.start()
         link.update { $0.status = "Ready" }
         app.launchEnvironment = ["MINISKYE_PORT": "\(port)", "MINISKYE_TOKEN": link.token]
-        app.launch()
+        // iOS may start the app by itself, without the address, when the last run ended in the middle of a task.
+        for _ in 1...3 where !link.hasApp {
+            app.launch()
+            try await Task.sleep(for: .seconds(2))
+        }
         print("MiniSkye runner is ready")
         while true { try await Task.sleep(for: .seconds(60)) }
     }
@@ -248,7 +252,9 @@ private extension [Element] {
         switch command.name {
         case "tap": return try await tap(points[0])
         case "hold": return send(Touch.from(points[0], to: points[0], hold: 0.8, move: 0))
-        case "swipe": return send(Touch.from(points[0], to: points[1], hold: 0.05, move: 0.25))
+        case "swipe":
+            guard command.numbers.count == 5 else { return send(Touch.from(points[0], to: points[1], hold: 0.05, move: 0.25)) }
+            return send(Touch.from(points[0], to: points[1], hold: 0, move: Double(max(40, command.numbers[4])) / 1000))
         case "type": return send(Touch.type(command.text))
         case "clear": return send(Touch.type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 100)))
         case "enter": return send(Touch.type("\n"))

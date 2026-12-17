@@ -6,6 +6,8 @@
     ["tap \"Dark theme\"", ["tap", [], "Dark theme"]],
     ["tap 3 PM", ["tap", [], "3 PM"]],
     ["swipe 280,900 280,300", ["swipe", [280, 900, 280, 300], ""]],
+    ["swipe 280,900 280,300 60", ["swipe", [280, 900, 280, 300, 60], ""]],
+    ["swipe 280,900 280,300 fast", null],
     ["type hello, world 1,2", ["type", [], "hello, world 1,2"]],
     ["open Google Maps", ["open", [], "Google Maps"]],
     ["wait 800", ["wait", [800], ""]],

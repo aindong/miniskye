@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <dev.miniskye.Marks android:id="@+id/marks" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:elevation="9dp" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/bubble" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite" android:background="@drawable/surface" android:elevation="6dp"
+        android:ellipsize="end" android:gravity="center_vertical" android:minHeight="48dp"
+        android:paddingHorizontal="18dp" android:paddingVertical="10dp" android:textColor="@color/on_surface"
+        android:textSize="15sp" android:visibility="invisible" />
+    <ScrollView android:id="@+id/card" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:accessibilityPaneTitle="@string/app_name" android:background="@drawable/surface" android:clickable="true"
+        android:elevation="8dp" android:visibility="invisible">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="12dp">
+            <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:paddingHorizontal="8dp" android:paddingTop="4dp"
+                android:paddingBottom="12dp" android:textColor="@color/on_surface" android:textSize="16sp" />
+            <LinearLayout android:id="@+id/verdict" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp" android:baselineAligned="false" android:orientation="horizontal">
+                <Button android:id="@+id/no" style="@style/Pill.Quiet" android:text="@string/no" />
+                <Space android:layout_width="8dp" android:layout_height="0dp" />
+                <Button android:id="@+id/yes" style="@style/Pill" android:text="@string/yes" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/entry" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp" android:background="@drawable/pill_quiet" android:orientation="horizontal">
+                <EditText android:id="@+id/field" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:background="@null" android:importantForAutofill="no"
+                    android:inputType="textCapSentences" android:minHeight="48dp" android:paddingHorizontal="16dp"
+                    android:paddingVertical="10dp" android:textColor="@color/on_surface"
+                    android:textColorHint="@color/hint" android:textSize="16sp" />
+                <Button android:id="@+id/reply" style="@style/Pill.Quiet" android:layout_width="wrap_content"
+                    android:layout_weight="0" android:paddingHorizontal="16dp" android:text="@string/reply" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:baselineAligned="false" android:orientation="horizontal">
+                <Button android:id="@+id/talk" style="@style/Pill.Quiet" android:text="@string/talk" />
+                <Space android:layout_width="8dp" android:layout_height="0dp" />
+                <Button android:id="@+id/start" style="@style/Pill" android:text="@string/start" />
+                <Button android:id="@+id/stop" style="@style/Pill.Stop" android:text="@string/stop" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <dev.miniskye.Face android:id="@+id/face" android:layout_width="56dp" android:layout_height="56dp"
+        android:contentDescription="@string/app_name" android:elevation="8dp" android:focusable="true"
+        android:stateListAnimator="@animator/press" />
+</merge>

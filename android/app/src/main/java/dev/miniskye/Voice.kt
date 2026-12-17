@@ -24,6 +24,13 @@ class Voice(private val context: Context) {
     private var speaker: TextToSpeech? = null
     private var afterSpeaking: (() -> Unit)? = null
 
+    /** True from the moment the phone really hears until it stops. */
+    var hearing = false
+        private set
+
+    /** Gets how loud it is, in dB, while the phone hears. */
+    var onLevel: ((Float) -> Unit)? = null
+
     /** [onReady] comes once the phone really hears. [onWords] gets every guess, with true for the final one. */
     fun listen(onReady: () -> Unit, onFail: (String) -> Unit, onWords: (String, Boolean) -> Unit) {
         quiet()
@@ -45,9 +52,13 @@ class Voice(private val context: Context) {
                     })
                 }
 
-                override fun onReadyForSpeech(params: Bundle?) = onReady()
+                override fun onReadyForSpeech(params: Bundle?) {
+                    hearing = true
+                    onReady()
+                }
+
                 override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(level: Float) = Unit
+                override fun onRmsChanged(level: Float) { onLevel?.invoke(level) }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
                 override fun onEvent(type: Int, params: Bundle?) = Unit
@@ -86,6 +97,7 @@ class Voice(private val context: Context) {
 
     /** Stops listening and speaking. */
     fun quiet() {
+        hearing = false
         afterSpeaking = null
         speaker?.stop()
         recognizer?.destroy()

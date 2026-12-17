@@ -12,10 +12,15 @@ class AgentTest {
     private val seen = mutableListOf<String>()
     private val requests = mutableListOf<String>()
     private var hearDuringTap: (() -> Unit)? = null
+    private var hearDuringLook: (() -> Unit)? = null
 
     private val phone = object : Phone {
         override val apps = listOf("Clock", "Settings")
-        override fun look() = Phone.Screen("aGk=", 560, 1244, "10,20 OK", false)
+        override fun look(): Phone.Screen {
+            hearDuringLook?.invoke()
+            hearDuringLook = null
+            return Phone.Screen("aGk=", 560, 1244, "10,20 OK", false)
+        }
         override fun run(command: Command): String? {
             seen += command.name + command.numbers + command.text
             hearDuringTap?.invoke()
@@ -94,6 +99,13 @@ class AgentTest {
         assertEquals("ok", run(listOf("tap 1,2\ntap 3,4\ndone Wrong one"), listOf("done ok")) { agent = it })
         assertEquals(listOf("tap[1, 2]"), seen)
         assertTrue("user: no, the other one" in requests[1])
+    }
+
+    @Test fun wordsSaidDuringThePictureCountAtOnce() {
+        lateinit var agent: Agent
+        hearDuringLook = { agent.hear("faster") }
+        assertEquals("ok", run(listOf("done ok")) { agent = it })
+        assertTrue("user: faster" in requests.single())
     }
 
     @Test fun retriesABusyServer() = assertEquals("ok", run(503, listOf("done ok")))

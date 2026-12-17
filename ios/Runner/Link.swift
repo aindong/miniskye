@@ -23,9 +23,12 @@ final class Link: @unchecked Sendable {
     private let lock = NSLock()
     private var state = State()
     private var islandSeen = Date.distantPast
+    private var appSeen = false
 
     /// The app is awake and can ask and report through the Dynamic Island. iOS may still put it to sleep.
     var hasIsland: Bool { lock.withLock { -islandSeen.timeIntervalSinceNow < 2 } }
+    /// The app knows the address of this runner.
+    var hasApp: Bool { lock.withLock { appSeen } }
     private let onRequest: (Request) -> Void
 
     init(onRequest: @escaping (Request) -> Void) throws {
@@ -67,6 +70,7 @@ final class Link: @unchecked Sendable {
             guard let request = try? JSONDecoder().decode(Request.self, from: all[..<end]), request.token == token else {
                 return connection.cancel()
             }
+            lock.withLock { appSeen = true }
             if let island = request.island { lock.withLock { islandSeen = island == "yes" ? .now : .distantPast } }
             onRequest(request)
             let reply = (try? JSONEncoder().encode(lock.withLock { state })) ?? Data()
