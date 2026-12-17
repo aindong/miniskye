@@ -1,56 +1,99 @@
 # MiniSkye
 
-An agent that operates your phone: type a task, and it looks at the screen, taps, types and swipes until the task is done. Bring your own model. This is a study project inspired by OpenAI's Skydive for macOS. What we learned from Skydive is in [docs/how-skydive-works.md](docs/how-skydive-works.md).
+Tell your phone what to do, and it does it. MiniSkye looks at the screen, taps, types and swipes through your apps until the task is done. It runs on Android and iOS, with the model you choose.
 
-## Choose a model
+<img src="docs/demo.gif" width="260" alt="MiniSkye opens Settings on an iPhone simulator, finds Appearance and switches to dark mode">
+
+*"Turn on dark mode" on an iPhone simulator with Claude Opus 5.5, at real speed.*
+
+> [!WARNING]
+> This is a research project. It controls a real phone and sends pictures of your screen to the model you choose. Read [Safety](#safety) first, and keep it away from banking and other sensitive apps.
+
+## What you need
+
+- **A phone.** Android 13 or later, or an iPhone with iOS 18 or later and a Mac that stays connected. Emulators and simulators work too. So far it has only been tested on those.
+- **A model that accepts images.** Any of these:
 
 | Connect with | Server | Key |
 |---|---|---|
-| Claude or Codex login on your computer | `http://<computer>:8765/v1` | contents of `~/.config/miniskye/token` |
+| Your Claude Code or Codex login | `http://<computer>:8765/v1` | in `~/.config/miniskye/token` |
 | Claude API | `https://api.anthropic.com/v1` | API key |
 | OpenAI API | `https://api.openai.com/v1` | API key |
-| Open model on Ollama, vLLM, LM Studio, OpenRouter | its `/v1` address | if it needs one |
+| Open models on Ollama, vLLM, LM Studio or OpenRouter | its `/v1` address | if it needs one |
 
-The model must accept images. For the first option, start the bridge on the computer where you are signed in to Claude Code or Codex:
+Tested so far: Claude Code and Codex logins. The other three use the same request formats but have not been tried yet, so reports are welcome.
+
+## Set up
+
+### The bridge, if you use a Claude Code or Codex login
+
+On the computer where you are signed in (Node 20 or later, nothing to install):
 
     node bridge/bridge.mjs
 
-It prints the server address. Any model name starting with `claude` goes to Claude Code, anything else to Codex. `VERBOSE=1` prints each reply. `EFFORT` sets the reasoning effort (default `low`), and `CODEX_TIER=fast` asks Codex for its fast tier.
+It prints the server address and where the key is. Model names that start with `claude` go to Claude Code, all others to Codex. Use your own login, and check that your plan's terms allow it.
 
-## Android 13 or later
+| Setting | Meaning |
+|---|---|
+| `EFFORT=medium` | Reasoning effort, `low` by default |
+| `CODEX_TIER=fast` | Ask Codex for its fast tier |
+| `VERBOSE=1` | Print every reply |
+| `PORT=9000` | Use another port |
+
+### Android
+
+Needs the Android SDK and Java 17.
 
     cd android && ./gradlew installDebug
 
-Open MiniSkye, turn it on in Accessibility, fill in the model and start a task. If Android greys out the Accessibility switch, allow restricted settings in the app's info page first. To stop, touch the screen anywhere or press Stop.
+Open MiniSkye, turn it on in Accessibility, fill in the model and start a task. If the Accessibility switch is greyed out, first allow restricted settings on the app's info page.
 
-Google Play prohibits apps that use the Accessibility API to act autonomously, so this is for sideloading.
+To stop a task, touch the screen anywhere or press Stop.
 
-## iPhone (iOS 18 or later)
+### iPhone
+
+Needs Xcode 27.
 
     ios/run.sh                          # the booted simulator
     TEAM=ABCDE12345 ios/run.sh <id>     # a real iPhone in Developer Mode
 
-iOS does not let an app see or touch other apps. A UI test runner can, so the agent runs in one, and the MiniSkye app is its remote control. The Mac has to start the runner and stay connected, and this can never ship on the App Store. To stop, switch back to MiniSkye.
+iOS lets no app see or touch another app. A UI test runner can, so the agent runs inside one, and the MiniSkye app is its remote control. The Mac has to start it and stay connected. To stop a task, switch back to MiniSkye.
+
+Neither version can go into an app store: Google Play prohibits autonomous use of the Accessibility API, and the iOS runner relies on private test APIs.
 
 ## How it works
 
 1. Wait until the screen stops changing, then take a picture and list the controls on it.
-2. Send the task, a log of past commands and only the newest picture to the model.
-3. The model answers in a small command language ([shared/prompt.txt](shared/prompt.txt)), and each line runs as soon as it arrives.
-4. Repeat until the model says `done` after seeing the result.
+2. Send the model the task, a log of what happened, and only the newest picture.
+3. The model answers in a small command language, such as `tap 280,640`, `type hello` or `open Settings`. Each line runs the moment it arrives, while the model is still writing.
+4. Repeat. `done` only counts once the model has seen the result of its last command.
 
-Before a tap, the app finds the control the model saw and taps it where it is now, because an opening keyboard moves things.
+Short commands, several steps per reply and no waiting for the end of a reply are what make it quick. Most replies start in about 0.7 seconds with Claude. See the [measurements](docs/benchmarks.md).
+
+| Path | What it is |
+|---|---|
+| [shared/prompt.txt](shared/prompt.txt) | The whole prompt and command language, used by both apps |
+| [android/](android/app/src/main/java/dev/miniskye) | Kotlin app without runtime dependencies. `PhoneService.kt` sees and touches, `Agent.kt` is the loop |
+| [ios/](ios) | SwiftUI app and the runner. `Runner.swift` sees and touches, `Agent.swift` is the loop |
+| [bridge/bridge.mjs](bridge/bridge.mjs) | Turns a Claude Code or Codex login into a local model server |
 
 ## Safety
 
-- Labels such as Send, Pay, Delete or Call need your Yes. The app checks this itself, so it holds even if the model does not ask. It only knows English labels and cannot recognise an icon with no label.
-- Text on the screen can try to give the model orders. The prompt tells it not to obey, but that is not a guarantee. Watch it work, and do not use it with banking or other sensitive apps.
-- Pictures of your screen go to the server you choose. Plain http is refused outside private networks.
-- The bridge runs both CLIs without tools, so nothing on the phone's screen can run commands on your computer.
+- **Risky buttons need your Yes.** The app itself checks labels such as Send, Pay, Delete or Call, so this holds even when the model forgets to ask. It only knows English labels and cannot judge an icon without a label.
+- **Text on the screen can try to give the model orders.** The prompt tells it not to obey, but that is no guarantee. Watch it work.
+- **Pictures of your screen go to the server you choose.** Plain `http` is refused outside private networks.
+- **The bridge gives the model no tools,** so nothing on the phone's screen can run commands on your computer. It accepts connections from your local network, protected by the key.
 
-## Tests
+Found a security problem? Please [report it privately](SECURITY.md).
 
-    cd android && ./gradlew testDebugUnitTest lintDebug
-    TEST=testSharedCases ios/run.sh
+## Contributing
 
-Both apps check their parsers against [shared/cases.json](shared/cases.json).
+Ideas, bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests. Useful places to start:
+
+- Results from real phones and from open models
+- Risky button labels in other languages
+- More app names for `open` on iOS
+
+## License and credits
+
+[MIT](LICENSE). Inspired by [OpenAI's Skydive](https://openai.com/index/meet-skydive/) for macOS. MiniSkye is an independent project. It is not affiliated with or endorsed by OpenAI, Anthropic, Google or Apple, and contains none of their code.
